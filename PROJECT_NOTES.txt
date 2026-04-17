@@ -1,0 +1,89 @@
+Dehkhoda Dictionary for macOS — Project Notes
+================================================
+
+## Source Data
+- database.db: SQLite file, 256 MB
+- Table: words (id, word, pron_guide, pos_guide, type, explanation, diff, diff2)
+- 343,457 rows → 240,585 unique words (duplicates grouped by word)
+- Language: Persian (Farsi), RTL
+- Content: لغت‌نامه دهخدا — the comprehensive Persian dictionary by Ali-Akbar Dehkhoda (1879–1955)
+- Multiple meanings within a single entry are separated by || in the explanation field
+- Some words have multiple DB rows (e.g. آب has 3 entries with different etymologies/senses)
+
+## Dictionary Development Kit (DDK)
+- Located in: ./Dictionary Development Kit/
+- Apple's official tool for building .dictionary bundles for Dictionary.app
+- Key binary: bin/build_dict.sh orchestrates the build pipeline
+- Requires XML source in Apple Dictionary format (d:dictionary, d:entry, d:index)
+- Output: .dictionary bundle installed to ~/Library/Dictionaries/
+
+## Project Files (in ./DehkhodaDictionary/)
+- generate_xml.py: Converts SQLite → Apple Dictionary XML
+  - Accepts optional arg for entry limit: python3 generate_xml.py 1000
+  - No arg = full dictionary (all 343K rows)
+  - Groups duplicate words into single entries with Persian-numbered sections (۱, ۲, ۳)
+  - Splits || into separate senses with diamond bullets (◆)
+  - Colon split logic: if first line has : and text before it is <60 chars, splits into head/detail
+  - Multi-line without colon: first line = title, rest = detail (dimmer, indented)
+  - Single-line senses: rendered inline, no head/detail split
+  - Strips leading whitespace/newlines from detail text
+  - Compact mode for short single-meaning entries
+- Dehkhoda.css: All styling
+  - RTL throughout, system default fonts (no explicit font-family)
+  - POS shown as blue-grey pill badges
+  - Pronunciation in /slashes/ with softer color
+  - Meaning details: dimmer (#888 light, #999 dark), indented with right border line
+  - Multiple entries: alternating background tint on odd sections
+  - Diamond bullets only when multiple || senses exist
+  - Compact class for short entries
+  - Full dark mode support
+  - Front matter styled with abbreviation table
+- DehkhodaInfo.plist: Dictionary metadata
+  - CFBundleIdentifier: com.dehkhoda.dictionary
+  - DCSDictionaryManufacturerName: Abbas Mousavi
+- Makefile: Build system
+  - make xml → generate XML from SQLite
+  - make build → build .dictionary bundle using DDK
+  - make install → copy to ~/Library/Dictionaries/
+  - make clean → remove build artifacts
+  - DICT_BUILD_OPTS = -s 0 (suppresses supplementary keys)
+
+## Build Process
+1. python3 generate_xml.py [limit]  → generates Dehkhoda.xml
+2. make build                       → DDK builds .dictionary bundle in ./objects/
+3. make install                     → copies to ~/Library/Dictionaries/
+4. Open Dictionary.app > Settings > enable "Dehkhoda Dictionary"
+
+Full build: ~310 MB XML → 160 MB .dictionary bundle
+Test build: python3 generate_xml.py 1000 (first 1000 DB rows, 926 unique words)
+
+## Distribution
+- DMG created: Dehkhoda Dictionary.dmg (145 MB, compressed)
+- Contains: .dictionary bundle + symlink to ~/Library/Dictionaries + README
+- Users drag dictionary onto folder shortcut to install
+
+## Design Decisions Made
+- No open/close (details/summary) pattern — everything shown at once
+- Colon split threshold: 60 chars max before colon to avoid false splits on long sentences
+- Bullets (◆) only appear when entry has multiple || meanings
+- Entry sections show: ۱  آب (Persian numeral, em-space, word) with dimmer number
+- Alternating backgrounds on odd entry sections for multi-entry words
+- Vertical border line on meaning details for blockquote effect
+- Front matter includes abbreviation table with Persian + English columns
+
+## Potential Future Improvements (discussed but not implemented)
+- Cross-references: detect "رجوع به X" patterns and link to other entries
+- Meaning count badge near headword for entries with many senses
+- Poetry/verse detection: style couplets in italic with centered alignment
+- Transliteration-based search index (e.g. "ab" finds "آب")
+- iOS app: standalone SwiftUI app reading from same SQLite database
+- Entry count badge showing "۱۲ معنی" for large entries
+- First meaning without bullet (start bullets from 2nd sense)
+
+## Key Data Patterns
+- || separates distinct meanings/senses within explanation field
+- : often separates a short definition from examples/elaboration
+- Poetry appears as short lines with attributions (e.g. "حافظ." on its own line)
+- pron_guide: Persian diacritical pronunciation guide
+- pos_guide: part of speech abbreviations (اِ, ص, ع, اِخ, مص, etc.)
+  Full abbreviation list is in the front matter

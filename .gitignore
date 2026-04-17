@@ -1,0 +1,32 @@
+# Dictionary Development Kit (download separately from Apple — see README)
+Dictionary Development Kit/
+
+# Source database — distributed as a GitHub release asset
+database.db
+
+# Generated dictionary XML (produced by generate_xml.py)
+DehkhodaDictionary/Dehkhoda.xml
+
+# DDK build artifacts
+DehkhodaDictionary/objects/
+
+# Release artifact — attach to GitHub releases, not git
+*.dmg
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Claude Code local settings
+.claude/
